@@ -1,0 +1,49 @@
+id: open-redirect-dast
+
+info:
+  name: Open Redirect - DAST Fuzzing
+  author: antigravity
+  severity: medium
+  description: |
+    Detects open redirect vulnerabilities by fuzzing all query parameters with common redirect payloads.
+  tags: open-redirect, dast
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}"
+
+    payloads:
+      redirect_payloads:
+        - "http://example.com"
+        - "https://example.com"
+        - "//example.com"
+        - "/\\example.com"
+        - "javascript:alert(1)"
+        - "http://example.com%2F"
+        - "///example.com"
+        - "https:example.com"
+        - "{{BaseURL}}@example.com"
+
+    fuzzing:
+      - part: query
+        type: replace
+        mode: single
+        fuzz:
+          - "{{redirect_payloads}}"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: regex
+        part: header
+        regex:
+          - '(?m)^(?:Location\s*?:\s*?)(?:https?://|//)?(?:[a-zA-Z0-9\-_\.@]*)example\.com.*$'
+
+      - type: status
+        status:
+          - 301
+          - 302
+          - 307
+          - 308

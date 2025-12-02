@@ -1,0 +1,50 @@
+id: open-redirect-generic
+
+info:
+  name: Generic Open Redirect
+  author: antigravity
+  severity: medium
+  description: |
+    This template detects open redirect vulnerabilities by fuzzing common parameters and URL paths.
+  tags: open-redirect, generic
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/?url={{payload}}"
+      - "{{BaseURL}}/?next={{payload}}"
+      - "{{BaseURL}}/?redirect={{payload}}"
+      - "{{BaseURL}}/?target={{payload}}"
+      - "{{BaseURL}}/?r={{payload}}"
+      - "{{BaseURL}}/?dest={{payload}}"
+      - "{{BaseURL}}/?destination={{payload}}"
+      - "{{BaseURL}}/?link={{payload}}"
+      - "{{BaseURL}}/?go={{payload}}"
+      - "{{BaseURL}}/?return={{payload}}"
+      - "{{BaseURL}}/?return_to={{payload}}"
+      - "{{BaseURL}}/?e={{payload}}"
+      - "{{BaseURL}}/{{payload}}"
+
+    payloads:
+      payload:
+        - "http://example.com"
+        - "https://example.com"
+        - "//example.com"
+        - "/\\example.com"
+        - "javascript:alert(1)"
+
+    stop-at-first-match: true
+
+    matchers-condition: and
+    matchers:
+      - type: regex
+        part: header
+        regex:
+          - '(?m)^(?:Location\s*?:\s*?)(?:https?://|//)?(?:[a-zA-Z0-9\-_\.@]*)example\.com.*$'
+
+      - type: status
+        status:
+          - 301
+          - 302
+          - 307
+          - 308
